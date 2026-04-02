@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inside the LLM — Complete Technical Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --bg2: #0d1117;
+    --bg3: #131920;
+    --surface: #161d26;
+    --surface2: #1c2530;
+    --border: #1e2d3d;
+    --border2: #243447;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --accent5: #ef4444;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+    --glow2: 0 0 30px rgba(124,58,237,0.2);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #0a0f1a 0%, var(--bg) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 200px;
+    background: radial-gradient(ellipse, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  header h1 {
+    font-family: var(--sans);
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+  }
+  header p {
+    color: var(--text2);
+    font-size: 0.9rem;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 160px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 160px);
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    padding: 0.5rem 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .sidebar-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 1.5rem 0;
+  }
+  .step-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.6rem 1.5rem;
+    text-align: left;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+  }
+  .step-btn:hover { color: var(--text); background: var(--surface); }
+  .step-btn.active {
+    color: var(--accent);
+    background: rgba(0,212,255,0.05);
+    border-left-color: var(--accent);
+  }
+  .step-btn.completed { color: var(--accent3); }
+  .step-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .step-btn.active .step-num {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  .step-btn.completed .step-num {
+    background: var(--accent3);
+    border-color: var(--accent3);
+    color: #000;
+    font-weight: 700;
+  }
+  .phase-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1rem 1.5rem;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    padding: 2rem;
+    max-width: 900px;
+  }
+
+  /* ── STEP PANEL ── */
+  .step-panel { display: none; animation: fadeSlide 0.35s ease; }
+  .step-panel.active { display: block; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .step-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+  .step-meta { flex: 1; }
+  .step-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+  .step-title {
+    font-family: var(--sans);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .card p {
+    color: var(--text2);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    margin-bottom: 0.5rem;
+  }
+  .card p:last-child { margin-bottom: 0; }
+  .card strong { color: var(--text); font-weight: 500; }
+
+  /* ── VISUAL DEMO BLOCKS ── */
+  .demo-box {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin: 0.75rem 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+  .demo-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── TOKEN DISPLAY ── */
+  .token-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+  }
+  .token {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.78rem;
+    color: var(--accent);
+    position: relative;
+    transition: all 0.3s;
+  }
+  .token .token-id {
+    display: block;
+    font-size: 0.6rem;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+  .token.highlight { background: rgba(0,212,255,0.1); border-color: var(--accent); box-shadow: var(--glow); }
+
+  /* ── VECTOR DISPLAY ── */
+  .vector-display {
+    display: flex;
+    gap: 3px;
+    margin: 0.75rem 0;
+    align-items: flex-end;
+    height: 60px;
+  }
+  .vec-bar {
+    width: 12px;
+    border-radius: 3px 3px 0 0;
+    transition: height 0.5s ease;
+  }
+
+  /* ── LAYER STACK ── */
+  .layer-stack { display: flex; flex-direction: column; gap: 4px; margin: 0.75rem 0; }
+  .layer-item {
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    border-left: 3px solid;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .layer-item span { color: var(--text3); font-size: 0.68rem; }
+
+  /* ── ATTENTION GRID ── */
+  .attn-grid {
+    display: grid;
+    gap: 3px;
+    margin: 0.75rem 0;
+  }
+  .attn-cell {
+    border-radius: 3px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.7);
+    font-weight: 500;
+  }
+
+  /* ── PROB BARS ── */
+  .prob-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.4rem 0;
+  }
+  .prob-label { width: 80px; color: var(--text2); font-size: 0.75rem; }
+  .prob-bar-wrap { flex: 1; background: var(--surface2); border-radius: 4px; height: 22px; overflow: hidden; }
+  .prob-bar { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.68rem; font-weight: 500; color: #000; transition: width 0.6s ease; }
+  .prob-pct { color: var(--text3); font-size: 0.72rem; min-width: 36px; text-align: right; }
+
+  /* ── FLOW ARROW ── */
+  .flow-arrow {
+    text-align: center;
+    color: var(--text3);
+    font-size: 1.2rem;
+    margin: 0.5rem 0;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #0a0e14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-size: 0.76rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin: 0.75rem 0;
+  }
+  .code-block .kw { color: #569cd6; }
+  .code-block .str { color: #ce9178; }
+  .code-block .cmt { color: var(--text3); font-style: italic; }
+  .code-block .num { color: #b5cea8; }
+  .code-block .fn { color: #dcdcaa; }
+
+  /* ── TRAINING PIPELINE ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    margin: 0.75rem 0;
+  }
+  .pipe-step {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    font-size: 0.73rem;
+    color: var(--text2);
+    text-align: center;
+    flex: 1;
+    min-width: 100px;
+  }
+  .pipe-step strong { display: block; color: var(--text); margin-bottom: 2px; font-size: 0.78rem; }
+  .pipe-arrow { color: var(--text3); padding: 0 0.3rem; font-size: 1rem; flex-shrink: 0; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    margin: 0.75rem 0;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    border-left: 3px solid;
+  }
+  .callout.info { background: rgba(0,212,255,0.05); border-color: var(--accent); color: var(--text2); }
+  .callout.warning { background: rgba(245,158,11,0.05); border-color: var(--accent4); color: var(--text2); }
+  .callout.success { background: rgba(16,185,129,0.05); border-color: var(--accent3); color: var(--text2); }
+  .callout.purple { background: rgba(124,58,237,0.07); border-color: var(--accent2); color: var(--text2); }
+  .callout strong { color: var(--text); }
+
+  /* ── LINKS ── */
+  .deep-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    color: var(--accent2);
+    text-decoration: none;
+    font-size: 0.72rem;
+    margin: 0.25rem 0.25rem 0.25rem 0;
+    transition: all 0.2s;
+  }
+  .deep-link:hover { border-color: var(--accent2); background: rgba(124,58,237,0.1); color: #a78bfa; }
+  .links-section { margin-top: 1rem; }
+  .links-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 0.5rem; }
+
+  /* ── NAV BUTTONS ── */
+  .nav-row {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .nav-btn {
+    padding: 0.7rem 1.5rem;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.05); }
+  .nav-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+  .nav-btn.primary:hover { background: #00b8e0; }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-btn:disabled:hover { border-color: var(--border2); color: var(--text2); background: var(--surface); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s ease;
+  }
+
+  /* ── PHASE BADGE ── */
+  .phase-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── GRID 2 COL ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  /* ── TAG LIST ── */
+  .tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+  .tag {
+    font-size: 0.68rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    color: var(--text3);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .grid2 { grid-template-columns: 1fr; }
+    .pipeline { flex-direction: column; }
+    .pipe-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<header>
+  <h1>Inside the LLM<br>A Complete Technical Journey</h1>
+  <p>From the moment you press Enter to the moment you read the response — every single technical step, and how the model was built to do all of this.</p>
+</header>
+
+<div class="layout">
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-label">Part A — At Inference Time</div>
+  <div class="sidebar-label" style="font-size:0.6rem;margin-top:-0.3rem;">What happens when you send a prompt</div>
+
+  <button class="step-btn active" onclick="goTo(0)" id="btn-0">
+    <span class="step-num">1</span> User sends prompt
+  </button>
+  <button class="step-btn" onclick="goTo(1)" id="btn-1">
+    <span class="step-num">2</span> Tokenization
+  </button>
+  <button class="step-btn" onclick="goTo(2)" id="btn-2">
+    <span class="step-num">3</span> Token → Embedding
+  </button>
+  <button class="step-btn" onclick="goTo(3)" id="btn-3">
+    <span class="step-num">4</span> Positional Encoding
+  </button>
+  <button class="step-btn" onclick="goTo(4)" id="btn-4">
+    <span class="step-num">5</span> Transformer Layers
+  </button>
+  <button class="step-btn" onclick="goTo(5)" id="btn-5">
+    <span class="step-num">6</span> Self-Attention
+  </button>
+  <button class="step-btn" onclick="goTo(6)" id="btn-6">
+    <span class="step-num">7</span> Feed-Forward Network
+  </button>
+  <button class="step-btn" onclick="goTo(7)" id="btn-7">
+    <span class="step-num">8</span> Output Head & Logits
+  </button>
+  <button class="step-btn" onclick="goTo(8)" id="btn-8">
+    <span class="step-num">9</span> Softmax & Sampling
+  </button>
+  <button class="step-btn" onclick="goTo(9)" id="btn-9">
+    <span class="step-num">10</span> Token generation loop
+  </button>
+  <button class="step-btn" onclick="goTo(10)" id="btn-10">
+    <span class="step-num">11</span> Detokenization → Response
+  </button>
+
+  <div class="phase-divider"></div>
+  <div class="sidebar-label">Part B — Before You Ever Type</div>
+  <div class="sidebar-label" style="font-size:0.6rem;margin-top:-0.3rem;">How the LLM was built</div>
+
+  <button class="step-btn" onclick="goTo(11)" id="btn-11">
+    <span class="step-num">12</span> Data collection & cleaning
+  </button>
+  <button class="step-btn" onclick="goTo(12)" id="btn-12">
+    <span class="step-num">13</span> Tokenizer training (BPE)
+  </button>
+  <button class="step-btn" onclick="goTo(13)" id="btn-13">
+    <span class="step-num">14</span> Pre-training (next-token)
+  </button>
+  <button class="step-btn" onclick="goTo(14)" id="btn-14">
+    <span class="step-num">15</span> Backpropagation
+  </button>
+  <button class="step-btn" onclick="goTo(15)" id="btn-15">
+    <span class="step-num">16</span> Instruction Fine-Tuning
+  </button>
+  <button class="step-btn" onclick="goTo(16)" id="btn-16">
+    <span class="step-num">17</span> RLHF / DPO alignment
+  </button>
+  <button class="step-btn" onclick="goTo(17)" id="btn-17">
+    <span class="step-num">18</span> Eval & deployment
+  </button>
+</nav>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+<!-- ═══════════════════════════════════════
+     STEP 1 — USER SENDS PROMPT
+════════════════════════════════════════ -->
+<div class="step-panel active" id="step-0">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);">💬</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(0,212,255,0.1);color:var(--accent)">Inference · Step 1 of 11</div>
+      <div class="step-title">User sends a prompt</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📥 What the user does</div>
+    <p>You open Claude.ai, type a message, and press Enter. Seems trivial — but this single action triggers a very specific chain of machine operations. Let's use one example throughout this entire journey:</p>
+    <div class="demo-box" style="margin-top:0.75rem">
+      <div class="demo-label">User input</div>
+      <span style="color:var(--accent);font-size:1rem;">"What is agentic AI?"</span>
+    </div>
+    <p>Your browser packages this text as a JSON payload and sends it over HTTPS to Anthropic's API servers. The request includes: the user message, any system prompt, the conversation history (previous turns), model name, and sampling parameters (temperature, max_tokens).</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📦 The API request body</div>
+    <div class="code-block">
+<span class="cmt">// What gets sent to the model endpoint</span>
+{
+  <span class="str">"model"</span>: <span class="str">"claude-sonnet-4-6"</span>,
+  <span class="str">"max_tokens"</span>: <span class="num">1024</span>,
+  <span class="str">"temperature"</span>: <span class="num">1.0</span>,
+  <span class="str">"system"</span>: <span class="str">"You are a helpful AI assistant..."</span>,
+  <span class="str">"messages"</span>: [
+    { <span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"What is agentic AI?"</span> }
+  ]
+}
+    </div>
+    <p>The server receives this request and the model's inference pipeline begins. Everything below happens on GPU hardware — typically NVIDIA H100s or A100s with hundreds of gigabytes of VRAM to hold the model's billions of parameters.</p>
+  </div>
+
+  <div class="callout info">
+    <strong>The full context window:</strong> The model doesn't just see your latest message. It sees the system prompt + all previous messages + your new message — all concatenated into one long sequence of tokens. The model has no persistent memory; the conversation history is always sent fresh with each request.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 2 — TOKENIZATION
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-1">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);">🔤</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(124,58,237,0.1);color:var(--accent2)">Inference · Step 2 of 11</div>
+      <div class="step-title">Tokenization</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✂️ Text gets split into tokens</div>
+    <p>The very first operation: raw text is converted into <strong>tokens</strong> — sub-word units that form the model's vocabulary. Transformers cannot process raw strings; they need integers from a fixed vocabulary.</p>
+    <p>The tokenizer (trained separately, before the model) splits your text using <strong>Byte Pair Encoding (BPE)</strong>. It does NOT split simply on spaces — it finds the most statistically frequent sub-word units.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Input string</div>
+    <span style="color:var(--text);">"What is agentic AI?"</span>
+  </div>
+
+  <div class="flow-arrow">↓ tokenizer splits into sub-words</div>
+
+  <div class="demo-box">
+    <div class="demo-label">Tokens (sub-word units)</div>
+    <div class="token-row">
+      <div class="token">What<span class="token-id">ID: 2675</span></div>
+      <div class="token">▁is<span class="token-id">ID: 374</span></div>
+      <div class="token">▁ag<span class="token-id">ID: 5820</span></div>
+      <div class="token">ent<span class="token-id">ID: 290</span></div>
+      <div class="token">ic<span class="token-id">ID: 292</span></div>
+      <div class="token">▁AI<span class="token-id">ID: 15592</span></div>
+      <div class="token">?<span class="token-id">ID: 30</span></div>
+    </div>
+    <p style="color:var(--text3);font-size:0.7rem;margin-top:0.5rem;">▁ = space before word. "agentic" splits into "▁ag" + "ent" + "ic" because the full word is rare in training data.</p>
+  </div>
+
+  <div class="flow-arrow">↓ each token maps to an integer ID</div>
+
+  <div class="demo-box">
+    <div class="demo-label">Token ID sequence (what flows into the model)</div>
+    <code style="color:var(--accent3);font-size:0.85rem;">[ 2675, 374, 5820, 290, 292, 15592, 30 ]</code>
+    <p style="color:var(--text3);font-size:0.7rem;margin-top:0.5rem;">7 tokens for a 4-word sentence. On average, 1 token ≈ 0.75 words in English.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔢 Why sub-words, not whole words?</div>
+    <p><strong>Vocabulary size problem:</strong> English has ~170,000 words. Including proper nouns, code, multilingual content — the vocabulary would be millions. Impossible to maintain.</p>
+    <p><strong>Unknown words problem:</strong> Any new word (like "ChatGPT" in 2022) would be completely unknown to the model and couldn't be handled.</p>
+    <p><strong>Sub-word solution:</strong> ~50,000 token vocabulary covers all languages, all code, all new words. "unhappiness" → ["un", "happ", "iness"] — tokens the model already knows from other contexts.</p>
+  </div>
+
+  <div class="callout warning">
+    <strong>This is why LLMs sometimes fail at spelling/counting characters:</strong> "strawberry" might be ["straw", "berry"] — two tokens. When asked "how many r's in strawberry?" the model works on token IDs, not individual characters. This is a known limitation of the tokenization approach.
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://platform.openai.com/tokenizer" target="_blank">↗ OpenAI Tokenizer (live demo)</a>
+    <a class="deep-link" href="https://huggingface.co/learn/nlp-course/chapter6/5" target="_blank">↗ BPE explained — HuggingFace NLP Course</a>
+    <a class="deep-link" href="https://arxiv.org/abs/1508.07909" target="_blank">↗ Original BPE paper (Sennrich et al.)</a>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 3 — EMBEDDING LOOKUP
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-2">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);">🧮</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(16,185,129,0.1);color:var(--accent3)">Inference · Step 3 of 11</div>
+      <div class="step-title">Token → Embedding vector</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📐 The embedding matrix lookup</div>
+    <p>Each token ID is used as an index into a giant <strong>embedding matrix</strong> — a learned lookup table of shape <code style="color:var(--accent)">[vocab_size × embedding_dim]</code>.</p>
+    <p>For a model like Claude Sonnet, vocab_size ≈ 50,000 and embedding_dim ≈ 4096. The matrix therefore has ~200 million numbers, all learned during training.</p>
+    <p>Token ID 2675 ("What") → <strong>row 2675</strong> of this matrix → a vector of 4096 floating-point numbers.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Token ID → dense vector (embedding lookup)</div>
+    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+      <div class="token highlight">What<span class="token-id">ID: 2675</span></div>
+      <span style="color:var(--text3);">→ row 2675 →</span>
+      <code style="color:var(--accent3);font-size:0.75rem;">[ 0.21, −0.84, 0.13, 0.56, 0.02, −0.31, … × 4096 ]</code>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🌌 What these numbers mean</div>
+    <p>The 4096-dimensional vector captures the <strong>semantic meaning</strong> of the token in a geometric space. This is the crucial insight: words are points in space, and their geometric relationships encode meaning.</p>
+    <p>After training, tokens with similar meanings cluster together. You could literally measure the distance between "happy" and "joyful" — it's small. "happy" and "catastrophe" — large.</p>
+    <p>The famous example: <strong>King − Man + Woman ≈ Queen</strong>. The arithmetic of meaning is captured geometrically in these vectors.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">7 tokens → 7 embedding vectors (the input matrix to the Transformer)</div>
+    <div style="display:grid;grid-template-columns:60px 1fr;gap:0.4rem;align-items:center;font-size:0.74rem;">
+      <span style="color:var(--accent)">What</span>     <code style="color:var(--text2)">[ 0.21, −0.84, 0.13, 0.56, ... ] (4096 dims)</code>
+      <span style="color:var(--accent)">▁is</span>       <code style="color:var(--text2)">[ −0.12, 0.55, −0.67, 0.08, ... ] (4096 dims)</code>
+      <span style="color:var(--accent)">▁ag</span>       <code style="color:var(--text2)">[ 0.88, 0.21, −0.34, 0.92, ... ] (4096 dims)</code>
+      <span style="color:var(--accent)">ent</span>       <code style="color:var(--text2)">[ 0.14, −0.47, 0.73, −0.19, ... ] (4096 dims)</code>
+      <span style="color:var(--accent)">ic</span>        <code style="color:var(--text2)">[ 0.02, 0.66, 0.11, −0.54, ... ] (4096 dims)</code>
+      <span style="color:var(--accent)">▁AI</span>       <code style="color:var(--text2)">[ −0.63, 0.37, 0.89, 0.16, ... ] (4096 dims)</code>
+      <span style="color:var(--accent)">?</span>         <code style="color:var(--text2)">[ 0.07, −0.22, 0.45, 0.61, ... ] (4096 dims)</code>
+    </div>
+    <p style="color:var(--text3);font-size:0.68rem;margin-top:0.5rem;">Result: a matrix of shape [7 × 4096]. This is the starting representation of your entire prompt.</p>
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://www.tensorflow.org/text/guide/word_embeddings" target="_blank">↗ Word Embeddings — TensorFlow Guide</a>
+    <a class="deep-link" href="https://arxiv.org/abs/1301.3666" target="_blank">↗ Word2Vec original paper</a>
+    <a class="deep-link" href="https://projector.tensorflow.org/" target="_blank">↗ Embedding Projector (3D visualizer)</a>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 4 — POSITIONAL ENCODING
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-3">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);">📍</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(245,158,11,0.1);color:var(--accent4)">Inference · Step 4 of 11</div>
+      <div class="step-title">Positional Encoding</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔢 The order problem</div>
+    <p>Transformers process all tokens <strong>in parallel</strong> — there's no inherent notion of "token 1 came before token 2." This is unlike RNNs which process tokens sequentially.</p>
+    <p>But word order matters enormously: "The dog bit the man" ≠ "The man bit the dog."</p>
+    <p>Solution: <strong>add a position vector to each token's embedding</strong>. Token at position 0 gets a specific positional vector added to it. Token at position 1 gets a different positional vector. Now the model can distinguish positions.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Positional encoding added to each token embedding</div>
+    <div style="display:grid;grid-template-columns:40px 60px 20px 60px 20px 70px;gap:0.4rem;align-items:center;font-size:0.73rem;margin:0.5rem 0;">
+      <span style="color:var(--text3)">pos 0</span>
+      <span style="color:var(--accent)">E(What)</span>
+      <span style="color:var(--text3)">+</span>
+      <span style="color:var(--accent2)">PE(0)</span>
+      <span style="color:var(--text3)">=</span>
+      <span style="color:var(--accent3)">X₀</span>
+
+      <span style="color:var(--text3)">pos 1</span>
+      <span style="color:var(--accent)">E(▁is)</span>
+      <span style="color:var(--text3)">+</span>
+      <span style="color:var(--accent2)">PE(1)</span>
+      <span style="color:var(--text3)">=</span>
+      <span style="color:var(--accent3)">X₁</span>
+
+      <span style="color:var(--text3)">pos 2</span>
+      <span style="color:var(--accent)">E(▁ag)</span>
+      <span style="color:var(--text3)">+</span>
+      <span style="color:var(--accent2)">PE(2)</span>
+      <span style="color:var(--text3)">=</span>
+      <span style="color:var(--accent3)">X₂</span>
+    </div>
+    <p style="color:var(--text3);font-size:0.68rem;">X₀…X₆ is now our position-aware input matrix [7 × 4096] that enters the Transformer.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🌀 Two approaches: Sinusoidal vs RoPE</div>
+    <p><strong>Sinusoidal (original Transformer):</strong> Each dimension of the positional vector uses sin/cos waves of different frequencies. Fixed, not learned. Works, but doesn't generalize well to longer sequences than seen in training.</p>
+    <p><strong>RoPE — Rotary Position Embeddings (modern):</strong> Used in LLaMA, Claude, GPT-4. Instead of adding a position vector, it <em>rotates</em> the query and key vectors by an angle proportional to their position. This allows relative position reasoning and generalizes much better to long contexts (enabling 200K token context windows).</p>
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://arxiv.org/abs/1706.03762" target="_blank">↗ Attention Is All You Need (original positional encoding)</a>
+    <a class="deep-link" href="https://arxiv.org/abs/2104.09864" target="_blank">↗ RoPE paper (Su et al. 2021)</a>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 5 — TRANSFORMER LAYERS
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-4">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);">🏗️</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(0,212,255,0.1);color:var(--accent)">Inference · Step 5 of 11</div>
+      <div class="step-title">Transformer Layers (the stack)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔁 The same block, repeated N times</div>
+    <p>Your position-encoded token matrix [7 × 4096] now flows through a stack of <strong>identical Transformer blocks</strong>. Claude Sonnet has ~48 layers. GPT-4 reportedly has ~120.</p>
+    <p>At each layer, the token representations are updated — they get progressively richer and more contextually aware. Early layers capture syntactic patterns. Middle layers capture semantic relationships. Later layers handle high-level reasoning and world knowledge.</p>
+  </div>
+
+  <div class="layer-stack">
+    <div class="layer-item" style="border-color:var(--accent);background:rgba(0,212,255,0.05)">
+      <span>Layer 48 (final) — high-level reasoning, task understanding</span>
+      <span>4096-dim</span>
+    </div>
+    <div class="layer-item" style="border-color:var(--accent2);background:rgba(124,58,237,0.04)">
+      <span>Layer 32 — semantic meaning, world knowledge</span>
+      <span>4096-dim</span>
+    </div>
+    <div class="layer-item" style="border-color:var(--accent3);background:rgba(16,185,129,0.04)">
+      <span>Layer 16 — coreference, entity relationships</span>
+      <span>4096-dim</span>
+    </div>
+    <div class="layer-item" style="border-color:var(--accent4);background:rgba(245,158,11,0.04)">
+      <span>Layer 4 — local syntax, part-of-speech</span>
+      <span>4096-dim</span>
+    </div>
+    <div class="layer-item" style="border-color:var(--border2);background:var(--surface2)">
+      <span>Layer 1 — character patterns, word boundaries</span>
+      <span>4096-dim</span>
+    </div>
+    <div class="layer-item" style="border-color:var(--text3)">
+      <span>Input embeddings + positional encoding</span>
+      <span>[7 × 4096]</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧱 Inside one Transformer block</div>
+    <p>Each block contains two sub-layers, each with a residual connection and layer normalization:</p>
+    <div class="pipeline">
+      <div class="pipe-step"><strong>Input X</strong>[7 × 4096]</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>LayerNorm</strong>normalize activations</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Self-Attention</strong>tokens look at each other</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>+ Residual</strong>add back input X</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>LayerNorm</strong>normalize again</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>FFN</strong>per-token transformation</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>+ Residual</strong>Output X'</div>
+    </div>
+    <p style="color:var(--text2);font-size:0.78rem;margin-top:0.75rem;">The <strong>residual connections</strong> (skip connections) are critical — they let gradients flow directly during training and allow early layers' representations to persist through the network unchanged, preventing the "vanishing gradient" problem that plagued older deep networks.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 6 — SELF-ATTENTION
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-5">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);">👁️</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(124,58,237,0.1);color:var(--accent2)">Inference · Step 6 of 11</div>
+      <div class="step-title">Self-Attention (the key operation)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 The core idea: every token looks at every other token</div>
+    <p>For each token, self-attention computes a weighted average of all other tokens' values — where the weights reflect how relevant each token is to the current one.</p>
+    <p>Concretely: each token's embedding is linearly projected into three vectors: <strong>Query (Q)</strong>, <strong>Key (K)</strong>, and <strong>Value (V)</strong> — each created by a separate learned weight matrix.</p>
+    <p>Think of it like a database lookup: <strong>Q = "what am I looking for?"</strong>, <strong>K = "what do I contain?"</strong>, <strong>V = "what do I contribute if selected?"</strong></p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Computing attention scores for token "▁AI" (position 5)</div>
+    <div style="font-size:0.76rem;margin:0.5rem 0;color:var(--text2);">
+      Q(▁AI) · K(What) = <span style="color:var(--accent3)">0.12</span> &nbsp;
+      Q(▁AI) · K(▁is) = <span style="color:var(--accent3)">0.08</span> &nbsp;
+      Q(▁AI) · K(▁ag) = <span style="color:var(--accent)">0.71</span> &nbsp;
+      Q(▁AI) · K(ent) = <span style="color:var(--accent)">0.65</span> &nbsp;
+      Q(▁AI) · K(ic) = <span style="color:var(--accent)">0.58</span> &nbsp;
+      Q(▁AI) · K(▁AI) = <span style="color:var(--accent4)">0.89</span>
+    </div>
+    <p style="color:var(--text3);font-size:0.68rem;">High scores → "▁AI" pays most attention to "▁ag", "ent", "ic" (the agentic root) and itself. Makes sense! The model learns to connect related tokens.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📐 The math</div>
+    <div class="code-block">
+<span class="cmt"># For each token, compute Q, K, V:</span>
+Q = X · W_Q   <span class="cmt"># [7 × 64] (head_dim = 64)</span>
+K = X · W_K   <span class="cmt"># [7 × 64]</span>
+V = X · W_V   <span class="cmt"># [7 × 64]</span>
+
+<span class="cmt"># Attention scores (dot product of Q with all K's):</span>
+scores = (Q · K.T) / <span class="fn">sqrt</span>(64)  <span class="cmt"># [7 × 7] matrix</span>
+
+<span class="cmt"># Normalize to probabilities:</span>
+attn_weights = <span class="fn">softmax</span>(scores)  <span class="cmt"># [7 × 7]</span>
+
+<span class="cmt"># Weighted sum of Values:</span>
+output = attn_weights · V   <span class="cmt"># [7 × 64]</span>
+    </div>
+    <p>The division by √64 prevents the dot products from getting too large (which would saturate softmax, creating near-one-hot attention — too sharp).</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Attention weight matrix (which token attends to which)</div>
+    <div id="attnGrid" style="font-size:0.65rem;"></div>
+    <p style="color:var(--text3);font-size:0.67rem;margin-top:0.5rem;">Brighter = higher attention weight. Each row = one token's attention distribution over all tokens.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔀 Multi-Head Attention</div>
+    <p>Instead of one attention computation, the model runs <strong>32–64 attention heads in parallel</strong>, each with different W_Q, W_K, W_V matrices.</p>
+    <p>Each head learns to specialize: one head might track grammatical subject-verb agreement. Another tracks coreference ("it" → "agentic AI"). Another tracks semantic similarity. Another tracks positional proximity.</p>
+    <p>All heads' outputs are concatenated and projected back to 4096 dimensions: <code style="color:var(--accent)">MultiHead(Q,K,V) = Concat(head₁, ..., head₃₂) · W_O</code></p>
+  </div>
+
+  <div class="callout purple">
+    <strong>Why is this revolutionary?</strong> Before Transformers, models processed tokens sequentially (RNNs). A word at position 1 needed 99 steps to influence a word at position 100. With self-attention, every token directly attends to every other token in a single operation — O(1) in terms of path length. Long-range dependencies are handled trivially.
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://arxiv.org/abs/1706.03762" target="_blank">↗ Attention Is All You Need (Vaswani et al. 2017)</a>
+    <a class="deep-link" href="https://jalammar.github.io/illustrated-transformer/" target="_blank">↗ The Illustrated Transformer (Jay Alammar)</a>
+    <a class="deep-link" href="https://bbycroft.net/llm" target="_blank">↗ LLM Visualization (interactive 3D)</a>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 7 — FEED-FORWARD NETWORK
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-6">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);">⚡</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(16,185,129,0.1);color:var(--accent3)">Inference · Step 7 of 11</div>
+      <div class="step-title">Feed-Forward Network (FFN)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧠 Where "knowledge" is stored</div>
+    <p>After self-attention contextualizes each token (gathering information from other tokens), the <strong>Feed-Forward Network</strong> processes each token <em>independently</em> to transform its representation.</p>
+    <p>The FFN is two linear layers with a non-linear activation in between. It's actually the <em>largest</em> part of the Transformer by parameter count — about 2/3 of all parameters live here.</p>
+    <p>Research has shown that the FFN acts as a <strong>"key-value memory"</strong> — specific neurons activate for specific facts. If you ask about Paris, certain FFN neurons representing "capital of France" activate. This is where factual knowledge is encoded.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">FFN computation per token (applied to each of the 7 tokens independently)</div>
+    <div class="code-block" style="margin:0">
+<span class="cmt"># Applied to each token's [4096] vector independently:</span>
+hidden = <span class="fn">GELU</span>(x · W₁ + b₁)   <span class="cmt"># x:[4096] → hidden:[16384] (4× expansion)</span>
+output = hidden · W₂ + b₂  <span class="cmt"># [16384] → [4096] (project back)</span>
+
+<span class="cmt"># W₁ shape: [4096 × 16384] = 67M parameters (per layer!)</span>
+<span class="cmt"># Across 48 layers: ~3.2B parameters just in FFNs</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔍 GELU activation function</div>
+    <p>Unlike older ReLU (which is just <code style="color:var(--accent)">max(0, x)</code>), GELU (Gaussian Error Linear Unit) has a smooth curve that allows small negative values to pass through. This produces better gradient flow during training and is the standard in modern LLMs.</p>
+    <p>The 4× expansion (4096 → 16384 → 4096) gives the network a high-dimensional "working space" to perform complex non-linear transformations before projecting back to the residual stream dimensionality.</p>
+  </div>
+
+  <div class="callout success">
+    <strong>Analogy — Attention vs FFN:</strong> Self-attention is like a meeting where tokens gather information from each other. The FFN is like each token going home and processing what it learned — transforming its internal representation based on its updated context.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 8 — OUTPUT HEAD & LOGITS
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-7">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);">📊</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(245,158,11,0.1);color:var(--accent4)">Inference · Step 8 of 11</div>
+      <div class="step-title">Output Head — Producing Logits</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 From hidden states to vocabulary scores</div>
+    <p>After all N layers, you have a final hidden state matrix [7 × 4096]. To predict the next token, the model only looks at the <strong>last position's vector</strong> (position 6, the "?" token) — this represents the accumulated context of the entire prompt.</p>
+    <p>This final vector is projected through the <strong>Language Model Head</strong> — a linear layer of shape [4096 × 50,000] (embedding_dim × vocab_size). The result is a vector of 50,000 raw scores, one per token in the vocabulary.</p>
+    <p>These raw scores are called <strong>logits</strong>.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Computing logits (raw scores over all 50,000 tokens)</div>
+    <div class="code-block" style="margin:0">
+<span class="cmt"># Take the last token's hidden state:</span>
+last_hidden = transformer_output[<span class="num">-1</span>]  <span class="cmt"># shape: [4096]</span>
+
+<span class="cmt"># Project to vocabulary size:</span>
+logits = last_hidden · W_lm_head  <span class="cmt"># shape: [50,000]</span>
+
+<span class="cmt"># Some sample raw logits (before softmax):</span>
+<span class="cmt"># logits["Agentic"] = 8.42  (high — relevant)</span>
+<span class="cmt"># logits["AI"]      = 7.91</span>
+<span class="cmt"># logits["systems"] = 7.44</span>
+<span class="cmt"># logits["the"]     = 5.13</span>
+<span class="cmt"># logits["banana"]  = -2.18  (low — irrelevant)</span>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <strong>Weight tying:</strong> In most models (including GPT-2), the LM Head matrix is actually the <em>transpose</em> of the input embedding matrix — they share weights. This saves parameters and works because the embedding space that tokens map into is the same space we're projecting back out of.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 9 — SOFTMAX & SAMPLING
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-8">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);">🎲</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(239,68,68,0.1);color:var(--accent5)">Inference · Step 9 of 11</div>
+      <div class="step-title">Softmax & Token Sampling</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 Logits → Probabilities → Token</div>
+    <p>The 50,000 raw logits are converted to a probability distribution via <strong>softmax</strong>: all values become positive and sum to exactly 1.0.</p>
+    <div class="code-block" style="margin:0.75rem 0;">
+<span class="fn">softmax</span>(logit_i) = exp(logit_i) / Σ exp(logit_j)
+<span class="cmt"># The exponential amplifies differences:
+# logit 8.42 → prob ~0.27 (27%)
+# logit 7.91 → prob ~0.17 (17%)
+# logit -2.18 → prob ~0.0001 (0.01%)</span>
+    </div>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Probability distribution — top candidate next tokens for "What is agentic AI?"</div>
+    <div style="margin-top:0.5rem">
+      <div class="prob-row">
+        <div class="prob-label">Agentic</div>
+        <div class="prob-bar-wrap"><div class="prob-bar" style="width:62%;background:var(--accent);">27.3%</div></div>
+        <div class="prob-pct">27%</div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-label">AI</div>
+        <div class="prob-bar-wrap"><div class="prob-bar" style="width:45%;background:var(--accent2);">18.1%</div></div>
+        <div class="prob-pct">18%</div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-label">systems</div>
+        <div class="prob-bar-wrap"><div class="prob-bar" style="width:34%;background:var(--accent3);">14.2%</div></div>
+        <div class="prob-pct">14%</div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-label">refers</div>
+        <div class="prob-bar-wrap"><div class="prob-bar" style="width:22%;background:var(--accent4);">9.1%</div></div>
+        <div class="prob-pct">9%</div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-label">a</div>
+        <div class="prob-bar-wrap"><div class="prob-bar" style="width:16%;background:var(--text3);">6.7%</div></div>
+        <div class="prob-pct">7%</div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-label">other 49,995</div>
+        <div class="prob-bar-wrap"><div class="prob-bar" style="width:12%;background:var(--surface2);color:var(--text3);">24.6%</div></div>
+        <div class="prob-pct">25%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🌡️ Temperature — the creativity knob</div>
+    <p><strong>Temperature</strong> is a scalar that divides all logits <em>before</em> softmax. It controls how flat or sharp the distribution is:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin:0.75rem 0;">
+      <div class="demo-box" style="text-align:center;margin:0">
+        <div class="demo-label">T = 0 (greedy)</div>
+        <div style="color:var(--accent);font-size:0.8rem;">Always picks the<br>highest prob token.<br>Deterministic.</div>
+      </div>
+      <div class="demo-box" style="text-align:center;margin:0">
+        <div class="demo-label">T = 1 (default)</div>
+        <div style="color:var(--accent3);font-size:0.8rem;">Sample from the<br>distribution as-is.<br>Natural variation.</div>
+      </div>
+      <div class="demo-box" style="text-align:center;margin:0">
+        <div class="demo-label">T = 2 (hot)</div>
+        <div style="color:var(--accent4);font-size:0.8rem;">Flattens distribution.<br>More random, creative,<br>or incoherent.</div>
+      </div>
+    </div>
+    <p><strong>Top-p (nucleus sampling):</strong> Only sample from the smallest set of tokens whose cumulative probability ≥ p (e.g., 0.95). Cuts off the long tail of very unlikely tokens. Used together with temperature in practice.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 10 — TOKEN GENERATION LOOP
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-9">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);">🔄</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(0,212,255,0.1);color:var(--accent)">Inference · Step 10 of 11</div>
+      <div class="step-title">The autoregressive generation loop</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔁 One token at a time, repeated hundreds of times</div>
+    <p>The model doesn't generate the entire response in one pass. It generates <strong>one token at a time</strong>, appends it to the context, and runs the full model again to predict the next token. This is called <strong>autoregressive generation</strong>.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Autoregressive generation — building the response token by token</div>
+    <div style="font-size:0.76rem;line-height:2;display:flex;flex-direction:column;gap:0.2rem;">
+      <div><span style="color:var(--text3)">Iter 1:</span> <span style="color:var(--text2)">prompt</span> → predict → <span style="color:var(--accent)">Ag</span></div>
+      <div><span style="color:var(--text3)">Iter 2:</span> <span style="color:var(--text2)">prompt + "Ag"</span> → predict → <span style="color:var(--accent)">entic</span></div>
+      <div><span style="color:var(--text3)">Iter 3:</span> <span style="color:var(--text2)">prompt + "Ag" + "entic"</span> → predict → <span style="color:var(--accent)">▁AI</span></div>
+      <div><span style="color:var(--text3)">Iter 4:</span> <span style="color:var(--text2)">... + "▁AI"</span> → predict → <span style="color:var(--accent)">▁refers</span></div>
+      <div><span style="color:var(--text3)">Iter 5:</span> <span style="color:var(--text2)">... + "▁refers"</span> → predict → <span style="color:var(--accent)">▁to</span></div>
+      <div><span style="color:var(--text3)">...</span></div>
+      <div><span style="color:var(--text3)">Iter N:</span> <span style="color:var(--text2)">...</span> → predict → <span style="color:var(--accent3)">[EOS]</span> <span style="color:var(--text3)">(end-of-sequence token → stop)</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ KV Cache — the performance optimization</div>
+    <p>Naively, each iteration would require recomputing the Key and Value vectors for all previous tokens from scratch — O(n²) cost. The <strong>KV Cache</strong> caches these computed K and V matrices and reuses them.</p>
+    <p>At each step, only the newly added token's K, V need to be computed and appended to the cache. This reduces generation from O(n²) to O(n) — the difference between unusable and fast enough for real-time streaming.</p>
+    <p>KV cache is why longer context windows require proportionally more GPU memory — the cache grows linearly with context length.</p>
+  </div>
+
+  <div class="callout info">
+    <strong>Streaming:</strong> When you see text appearing word-by-word in Claude's responses, that's the token generation loop in action. Each token is streamed to the client as soon as it's sampled, without waiting for the full response to be complete. The backend is running thousands of these iterations per second.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STEP 11 — DETOKENIZATION
+════════════════════════════════════════ -->
+<div class="step-panel" id="step-10">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);">✅</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(16,185,129,0.1);color:var(--accent3)">Inference · Step 11 of 11</div>
+      <div class="step-title">Detokenization → Final Response</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔓 Token IDs back to text</div>
+    <p>The generated token IDs are converted back to strings by the tokenizer in reverse. Sub-word tokens are concatenated, spaces are restored (▁ marks space before a token), and the result is a readable string.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Generated token sequence (IDs)</div>
+    <code style="color:var(--accent3);font-size:0.78rem;">[ 5820, 290, 292, 15592, 10783, 1537, 264, 1742, ... ]</code>
+  </div>
+
+  <div class="flow-arrow">↓ tokenizer.decode()</div>
+
+  <div class="demo-box">
+    <div class="demo-label">Final response delivered to user</div>
+    <p style="color:var(--text);font-size:0.84rem;line-height:1.7;margin:0.5rem 0;">Agentic AI refers to AI systems that can autonomously take actions, make decisions, and pursue goals over extended periods — without requiring human input at every step. Unlike a simple chatbot that just responds to a single query, an agentic AI can plan multi-step tasks, use tools (like web search or code execution), and adapt its approach based on intermediate results...</p>
+  </div>
+
+  <div class="callout success">
+    <strong>Complete round-trip:</strong> Text → Token IDs → Embedding vectors → 48 layers of self-attention + FFN → Logits → Probabilities → Sampled token → back to text. Repeated 200–500 times for a typical response. The entire process takes ~1–5 seconds on modern GPU infrastructure.
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Summary: What just happened</div>
+    <div class="pipeline" style="flex-wrap:wrap;">
+      <div class="pipe-step"><strong>Tokenize</strong>text → IDs</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Embed</strong>IDs → vectors</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>+PosEnc</strong>add position</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>×48 Layers</strong>attn + FFN</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>LM Head</strong>logits [50k]</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Sample</strong>pick token</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Repeat</strong>until EOS</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     PART B — HOW THE LLM WAS BUILT
+══════════════════════════════════════════════════════ -->
+
+<!-- STEP 12 — DATA COLLECTION -->
+<div class="step-panel" id="step-11">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);">🗄️</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(245,158,11,0.08);color:var(--accent4)">Pre-training · Step 12 of 18</div>
+      <div class="step-title">Data collection & cleaning</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📦 What was the LLM trained on?</div>
+    <p>Modern LLMs are trained on <strong>trillions of tokens</strong> scraped from the web, books, code repositories, academic papers, and curated high-quality sources. Claude, GPT-4, and LLaMA 3 each trained on roughly 2–15 trillion tokens.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Approximate training data composition (LLaMA 3, public data)</div>
+    <div class="prob-row"><div class="prob-label">Web text</div><div class="prob-bar-wrap"><div class="prob-bar" style="width:85%;background:var(--accent)">~67%</div></div></div>
+    <div class="prob-row"><div class="prob-label">Code (GitHub)</div><div class="prob-bar-wrap"><div class="prob-bar" style="width:20%;background:var(--accent2)">~17%</div></div></div>
+    <div class="prob-row"><div class="prob-label">Books/papers</div><div class="prob-bar-wrap"><div class="prob-bar" style="width:10%;background:var(--accent3)">~8%</div></div></div>
+    <div class="prob-row"><div class="prob-label">Multilingual</div><div class="prob-bar-wrap"><div class="prob-bar" style="width:10%;background:var(--accent4)">~8%</div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧹 Data cleaning pipeline</div>
+    <p>Raw web data is not suitable for training. The cleaning pipeline involves many stages:</p>
+    <div class="pipeline" style="flex-wrap:wrap;margin:0.75rem 0;">
+      <div class="pipe-step"><strong>URL filter</strong>remove spam/adult</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Dedup</strong>remove near-duplicates</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Language ID</strong>filter non-target langs</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Quality score</strong>ML classifier</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>PII removal</strong>strip personal data</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Toxicity filter</strong>reduce harmful content</div>
+    </div>
+    <p>After cleaning, the data is <strong>tokenized</strong> and stored as large binary files of token IDs on distributed storage. Training reads directly from these files in shuffled order.</p>
+  </div>
+
+  <div class="callout warning">
+    <strong>Data quality over quantity:</strong> Microsoft Phi-3 showed that training a 3.8B parameter model on "textbook quality" curated synthetic data outperformed models 10× its size on benchmarks. The field has shifted toward data curation as a primary lever.
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://huggingface.co/datasets/allenai/dolma" target="_blank">↗ Dolma — open training dataset</a>
+    <a class="deep-link" href="https://arxiv.org/abs/2307.09288" target="_blank">↗ LLaMA 2 paper (data section)</a>
+    <a class="deep-link" href="https://arxiv.org/abs/2109.00952" target="_blank">↗ The Pile dataset paper</a>
+  </div>
+</div>
+
+<!-- STEP 13 — BPE TOKENIZER TRAINING -->
+<div class="step-panel" id="step-12">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);">🔨</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(124,58,237,0.1);color:var(--accent2)">Pre-training · Step 13 of 18</div>
+      <div class="step-title">Tokenizer training — Byte Pair Encoding</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧩 How BPE vocabulary is built</div>
+    <p>Before the model is trained, a tokenizer must be trained separately on a sample of the data. BPE is a bottom-up vocabulary building algorithm:</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">BPE algorithm — step by step on a tiny corpus</div>
+    <div style="font-size:0.76rem;line-height:2;color:var(--text2);">
+      <div><span style="color:var(--text3)">Step 0:</span> Start with individual characters: <span style="color:var(--accent)">[ a, g, e, n, t, i, c, ▁, A, I ]</span></div>
+      <div><span style="color:var(--text3)">Step 1:</span> Count all adjacent pairs. Most frequent: <span style="color:var(--accent)">(e, n)</span></div>
+      <div><span style="color:var(--text3)">Step 2:</span> Merge → add <span style="color:var(--accent3)">"en"</span> to vocab. Replace all "e n" with "en"</div>
+      <div><span style="color:var(--text3)">Step 3:</span> Most frequent now: <span style="color:var(--accent)">(en, t)</span></div>
+      <div><span style="color:var(--text3)">Step 4:</span> Merge → add <span style="color:var(--accent3)">"ent"</span> to vocab</div>
+      <div><span style="color:var(--text3)">...</span></div>
+      <div><span style="color:var(--text3)">After 50k merges:</span> Vocabulary contains common words, sub-words, and characters</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📏 Vocabulary size tradeoffs</div>
+    <div class="grid2">
+      <div class="demo-box" style="margin:0">
+        <div class="demo-label">Small vocab (~10k)</div>
+        <div style="color:var(--text2);font-size:0.76rem;">Pro: compact sequences<br>Con: many rare words split into many tokens. Slow generation.</div>
+      </div>
+      <div class="demo-box" style="margin:0">
+        <div class="demo-label">Large vocab (~100k)</div>
+        <div style="color:var(--text2);font-size:0.76rem;">Pro: fewer tokens per text<br>Con: huge embedding matrix. Rare tokens have sparse training signal.</div>
+      </div>
+    </div>
+    <p style="margin-top:0.75rem;font-size:0.8rem;color:var(--text2);">Most modern models settle at <strong>~50,000–100,000</strong> tokens. Claude uses ~100K. LLaMA 3 uses 128K (better multilingual coverage).</p>
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://huggingface.co/learn/nlp-course/chapter6/5" target="_blank">↗ BPE in depth — HuggingFace</a>
+    <a class="deep-link" href="https://github.com/openai/tiktoken" target="_blank">↗ tiktoken — OpenAI's tokenizer (source)</a>
+  </div>
+</div>
+
+<!-- STEP 14 — PRE-TRAINING -->
+<div class="step-panel" id="step-13">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);">🏋️</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(0,212,255,0.1);color:var(--accent)">Pre-training · Step 14 of 18</div>
+      <div class="step-title">Pre-training — next-token prediction</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 The training objective</div>
+    <p>The model is trained with one deceptively simple objective: <strong>given all previous tokens, predict the next token</strong>. This is called <strong>Causal Language Modeling</strong> or <strong>next-token prediction</strong>.</p>
+    <p>No human labels. No explicit rules. Just: for every position in every document, predict what comes next, and update weights when wrong.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">Training example — one forward pass (simplified)</div>
+    <div class="code-block" style="margin:0">
+<span class="cmt"># Input: a sequence of token IDs from training data</span>
+input_ids  = [ <span class="num">2675</span>, <span class="num">374</span>, <span class="num">5820</span>, <span class="num">290</span>, <span class="num">292</span> ]
+<span class="cmt">#               What   is   ▁ag  ent   ic</span>
+
+target_ids = [  <span class="num">374</span>, <span class="num">5820</span>, <span class="num">290</span>, <span class="num">292</span>, <span class="num">15592</span> ]
+<span class="cmt">#                is   ▁ag  ent   ic   ▁AI  (shifted by 1)</span>
+
+<span class="cmt"># Model predicts next token at every position:</span>
+logits = model(input_ids)           <span class="cmt"># shape [5 × 50000]</span>
+loss = <span class="fn">cross_entropy</span>(logits, target_ids)
+
+<span class="cmt"># Loss = how surprised the model was by each actual next token</span>
+<span class="cmt"># Train to minimize this loss over trillions of tokens</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏭 Training infrastructure</div>
+    <p>Training a frontier LLM requires massive compute:</p>
+    <div class="layer-stack">
+      <div class="layer-item" style="border-color:var(--accent4)"><span>LLaMA 3 70B: 6 million GPU-hours on H100s (~$20M)</span><span>~15T tokens</span></div>
+      <div class="layer-item" style="border-color:var(--accent2)"><span>GPT-4: estimated $100M+ training cost</span><span>undisclosed</span></div>
+      <div class="layer-item" style="border-color:var(--accent)"><span>LLaMA 3 8B: ~1M GPU-hours</span><span>~15T tokens</span></div>
+      <div class="layer-item" style="border-color:var(--accent3)"><span>Mistral 7B: ~300K GPU-hours</span><span>~1T tokens</span></div>
+    </div>
+    <p style="font-size:0.78rem;color:var(--text2);margin-top:0.75rem;">Training uses <strong>distributed parallelism</strong> across thousands of GPUs simultaneously — data parallelism (same model, different data batches), tensor parallelism (split model layers across GPUs), and pipeline parallelism (split model depth across GPUs).</p>
+  </div>
+
+  <div class="callout purple">
+    <strong>Scaling laws (Chinchilla):</strong> DeepMind's 2022 "Chinchilla" paper established that model parameters and training tokens should scale equally. A 7B model needs ~140B training tokens for optimal performance. The industry had been under-training large models with insufficient data — this paper redirected the entire field.
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://arxiv.org/abs/2203.15556" target="_blank">↗ Chinchilla scaling laws paper</a>
+    <a class="deep-link" href="https://arxiv.org/abs/2005.14165" target="_blank">↗ GPT-3 paper (Brown et al.)</a>
+    <a class="deep-link" href="https://github.com/karpathy/nanoGPT" target="_blank">↗ nanoGPT — minimal GPT implementation</a>
+  </div>
+</div>
+
+<!-- STEP 15 — BACKPROPAGATION -->
+<div class="step-panel" id="step-14">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);">↩️</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(239,68,68,0.1);color:var(--accent5)">Pre-training · Step 15 of 18</div>
+      <div class="step-title">Backpropagation & optimization</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📉 How weights actually change</div>
+    <p>Backpropagation is the algorithm that computes, for every weight in the model, <strong>"how much did this weight contribute to the prediction error?"</strong> It does this by applying the chain rule of calculus backwards through the network — from the loss, through the output head, backwards through all 48 layers, all the way to the embedding matrix.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">One training step</div>
+    <div class="pipeline" style="flex-wrap:wrap;">
+      <div class="pipe-step"><strong>Forward pass</strong>compute predictions</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Compute loss</strong>cross-entropy</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Backward pass</strong>compute ∂loss/∂weight</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Optimizer</strong>update all weights</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚙️ The AdamW optimizer</div>
+    <p>Modern LLMs use <strong>AdamW</strong> (Adam with weight decay) — an adaptive learning rate optimizer that tracks the running mean and variance of gradients for each weight individually, and scales the learning rate accordingly.</p>
+    <div class="code-block" style="margin:0.5rem 0">
+<span class="cmt"># Simplified AdamW update for one weight:</span>
+m = β₁ * m + (<span class="num">1</span> - β₁) * gradient      <span class="cmt"># momentum (β₁=0.9)</span>
+v = β₂ * v + (<span class="num">1</span> - β₂) * gradient²    <span class="cmt"># variance  (β₂=0.999)</span>
+weight -= lr * m / (<span class="fn">sqrt</span>(v) + ε) - λ * weight  <span class="cmt"># weight decay λ</span>
+    </div>
+    <p>Training uses a <strong>learning rate schedule</strong>: warmup from 0 to peak LR over the first few thousand steps, then cosine decay to ~10% of peak over the full training run. This prevents instability at the start and ensures smooth convergence.</p>
+  </div>
+
+  <div class="callout info">
+    <strong>Mixed precision training:</strong> Weights are stored in FP32 for accuracy, but forward/backward passes use BF16 (16-bit brain float). This halves memory usage and doubles compute throughput on modern GPUs (Tensor Cores are optimized for BF16) with no meaningful accuracy loss.
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://cs231n.github.io/optimization-2/" target="_blank">↗ Backpropagation — CS231n Stanford</a>
+    <a class="deep-link" href="https://arxiv.org/abs/1711.05101" target="_blank">↗ AdamW paper (Loshchilov & Hutter)</a>
+    <a class="deep-link" href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/" target="_blank">↗ The Unreasonable Effectiveness of RNNs (Karpathy)</a>
+  </div>
+</div>
+
+<!-- STEP 16 — INSTRUCTION FINE-TUNING -->
+<div class="step-panel" id="step-15">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);">📝</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(16,185,129,0.1);color:var(--accent3)">Post-training · Step 16 of 18</div>
+      <div class="step-title">Supervised Fine-Tuning (SFT) — Instruction following</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎓 From text predictor to assistant</div>
+    <p>After pre-training, the model is a brilliant but unpredictable text predictor. It completes text — it doesn't follow instructions. If you ask "What is 2+2?" it might continue with "a common question" rather than answering.</p>
+    <p><strong>Supervised Fine-Tuning</strong> adapts the pre-trained model on a high-quality dataset of (instruction, ideal response) pairs. This teaches the model to <em>respond helpfully</em> to requests rather than just continuing text.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">SFT dataset format — JSONL examples</div>
+    <div class="code-block" style="margin:0">
+{
+  <span class="str">"messages"</span>: [
+    {<span class="str">"role"</span>: <span class="str">"system"</span>, <span class="str">"content"</span>: <span class="str">"You are a helpful AI assistant."</span>},
+    {<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"Explain agentic AI in simple terms."</span>},
+    {<span class="str">"role"</span>: <span class="str">"assistant"</span>, <span class="str">"content"</span>: <span class="str">"Agentic AI refers to AI systems that can..."</span>}
+  ]
+}
+    </div>
+    <p style="color:var(--text3);font-size:0.7rem;margin-top:0.5rem;">Models like Claude used 100k–1M such examples, written or curated by human experts and AI annotators.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔧 LoRA — efficient fine-tuning for domain adaptation</div>
+    <p>Full fine-tuning updates all 70B+ parameters — expensive and risks catastrophic forgetting. <strong>LoRA</strong> inserts small trainable matrices alongside the frozen original weights.</p>
+    <div class="code-block" style="margin:0.5rem 0">
+<span class="cmt"># Original weight matrix W: [4096 × 4096] = 16.7M params</span>
+<span class="cmt"># LoRA: learn two small matrices A and B (rank r=16)</span>
+A = <span class="fn">random_init</span>([<span class="num">4096</span>, <span class="num">16</span>])   <span class="cmt"># 65K params</span>
+B = <span class="fn">zeros</span>([<span class="num">16</span>, <span class="num">4096</span>])        <span class="cmt"># 65K params</span>
+
+<span class="cmt"># Modified forward pass:</span>
+output = x @ W + x @ A @ B  <span class="cmt"># only A, B are trained (130K vs 16.7M)</span>
+    </div>
+    <p>Result: 99% fewer trainable parameters. Can fine-tune a 70B model on a single A100 GPU. After training, merge A@B back into W — zero inference overhead.</p>
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://arxiv.org/abs/2106.09685" target="_blank">↗ LoRA paper (Hu et al. 2021)</a>
+    <a class="deep-link" href="https://github.com/unslothai/unsloth" target="_blank">↗ Unsloth — fast LoRA fine-tuning</a>
+    <a class="deep-link" href="https://huggingface.co/blog/peft" target="_blank">↗ PEFT library guide — HuggingFace</a>
+  </div>
+</div>
+
+<!-- STEP 17 — RLHF / DPO -->
+<div class="step-panel" id="step-16">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);">🏆</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(124,58,237,0.1);color:var(--accent2)">Post-training · Step 17 of 18</div>
+      <div class="step-title">RLHF / DPO — alignment & safety</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧭 Making the model helpful, harmless, honest</div>
+    <p>SFT makes the model follow instructions. But it doesn't guarantee the model is <em>helpful</em> (gives good answers), <em>harmless</em> (refuses dangerous requests), or <em>honest</em> (doesn't hallucinate). That's what alignment training addresses.</p>
+  </div>
+
+  <div class="demo-box">
+    <div class="demo-label">RLHF pipeline (OpenAI / Anthropic approach)</div>
+    <div class="pipeline" style="flex-wrap:wrap;gap:0.5rem;">
+      <div class="pipe-step"><strong>SFT model</strong>instruction-tuned base</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Generate pairs</strong>2 responses per prompt</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Human raters</strong>pick the better response</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Reward model</strong>trained on preference data</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>PPO / GRPO</strong>RL optimize toward reward</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ DPO — Direct Preference Optimization (simpler, now dominant)</div>
+    <p>RLHF requires training a separate reward model and then running complex RL (PPO). <strong>DPO</strong> eliminates the reward model entirely — it directly optimizes the LLM on preference pairs using a rearranged mathematical formulation.</p>
+    <div class="code-block" style="margin:0.5rem 0">
+<span class="cmt"># DPO loss (conceptually) for a preference pair:</span>
+<span class="cmt"># chosen = the response human preferred</span>
+<span class="cmt"># rejected = the response human disliked</span>
+
+loss = -<span class="fn">log</span>(<span class="fn">sigmoid</span>(
+    β * (log_prob_policy(chosen) - log_prob_ref(chosen))
+  - β * (log_prob_policy(rejected) - log_prob_ref(rejected))
+))
+<span class="cmt"># Maximizes chosen probability relative to rejected</span>
+<span class="cmt"># while staying close to the reference (SFT) model</span>
+    </div>
+    <p>Simpler, more stable, and works at least as well as PPO-based RLHF. Used in most modern open-source fine-tuning pipelines (Zephyr, Tulu, OpenHermes).</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏛️ Constitutional AI — Anthropic's approach</div>
+    <p>Instead of relying only on human preferences, Anthropic trains Claude using <strong>Constitutional AI</strong>: a set of written principles (harmlessness, helpfulness, honesty). The model is trained to critique and revise its own responses against these principles, using a more powerful model as the judge — reducing the need for human labelers to rate harmful content.</p>
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper</div>
+    <a class="deep-link" href="https://arxiv.org/abs/2203.02155" target="_blank">↗ InstructGPT paper (RLHF original)</a>
+    <a class="deep-link" href="https://arxiv.org/abs/2305.18290" target="_blank">↗ DPO paper (Rafailov et al. 2023)</a>
+    <a class="deep-link" href="https://arxiv.org/abs/2212.08073" target="_blank">↗ Constitutional AI paper (Anthropic)</a>
+  </div>
+</div>
+
+<!-- STEP 18 — EVAL & DEPLOYMENT -->
+<div class="step-panel" id="step-17">
+  <div class="step-header">
+    <div class="step-icon" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);">🚀</div>
+    <div class="step-meta">
+      <div class="phase-badge" style="background:rgba(16,185,129,0.1);color:var(--accent3)">Deployment · Step 18 of 18</div>
+      <div class="step-title">Evaluation, quantization & deployment</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 How models are evaluated before release</div>
+    <p>Before deployment, models are tested on dozens of standard benchmarks covering reasoning, knowledge, coding, math, safety, and instruction following:</p>
+    <div class="tag-list">
+      <span class="tag" style="color:var(--accent)">MMLU — knowledge (57 subjects)</span>
+      <span class="tag" style="color:var(--accent2)">HumanEval — coding</span>
+      <span class="tag" style="color:var(--accent3)">MATH — mathematical reasoning</span>
+      <span class="tag" style="color:var(--accent4)">HellaSwag — commonsense</span>
+      <span class="tag" style="color:var(--accent)">TruthfulQA — factual accuracy</span>
+      <span class="tag" style="color:var(--accent2)">BBH — BIG-Bench Hard reasoning</span>
+      <span class="tag" style="color:var(--accent3)">MT-Bench — multi-turn chat quality</span>
+    </div>
+    <p style="margin-top:0.75rem;">Additionally: red-teaming (deliberately trying to jailbreak the model), safety evals for harmful content, and internal human preference evaluations.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📦 Quantization for serving</div>
+    <p>The trained FP32 model is quantized for efficient serving. Fewer bits = smaller model = fits on fewer GPUs = cheaper API costs:</p>
+    <div class="layer-stack">
+      <div class="layer-item" style="border-color:var(--accent5)"><span>FP32 — 4 bytes/weight — 70B model = 280GB VRAM</span><span>training</span></div>
+      <div class="layer-item" style="border-color:var(--accent4)"><span>BF16 — 2 bytes/weight — 70B model = 140GB VRAM</span><span>common serving</span></div>
+      <div class="layer-item" style="border-color:var(--accent3)"><span>INT8 — 1 byte/weight — 70B model = 70GB VRAM</span><span>production</span></div>
+      <div class="layer-item" style="border-color:var(--accent)"><span>INT4 — 0.5 bytes/weight — 70B model = 35GB VRAM</span><span>edge / local</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏗️ Production serving infrastructure</div>
+    <p>At inference time, Anthropic runs Claude on a cluster of H100 GPUs using:</p>
+    <div class="pipeline" style="flex-wrap:wrap;">
+      <div class="pipe-step"><strong>Tensor parallelism</strong>model sharded across GPUs</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>Continuous batching</strong>serve multiple users simultaneously</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>PagedAttention</strong>efficient KV cache management</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><strong>vLLM / TRT-LLM</strong>optimized serving engine</div>
+    </div>
+    <p style="margin-top:0.75rem;color:var(--text2);font-size:0.78rem;">Each API request is batched with other requests, processed on GPUs, and the generated tokens are streamed back via Server-Sent Events (SSE) — which is why you see text appear progressively as the model thinks.</p>
+  </div>
+
+  <div class="callout success">
+    <strong>The complete picture:</strong> Raw internet text → cleaned and tokenized → pre-trained for months to predict next tokens → supervised fine-tuned on instruction-response pairs → aligned via RLHF/DPO on human preferences → quantized for efficiency → deployed on GPU clusters → serving your prompt through the 11-step inference pipeline described in Part A. This is how "What is agentic AI?" becomes a coherent, helpful answer.
+  </div>
+
+  <div class="links-section">
+    <div class="links-label">Go deeper — everything</div>
+    <a class="deep-link" href="https://github.com/karpathy/llm.c" target="_blank">↗ llm.c — train GPT-2 in pure C (Karpathy)</a>
+    <a class="deep-link" href="https://github.com/vllm-project/vllm" target="_blank">↗ vLLM — production LLM serving</a>
+    <a class="deep-link" href="https://github.com/huggingface/transformers" target="_blank">↗ HuggingFace Transformers</a>
+    <a class="deep-link" href="https://www.deeplearning.ai/short-courses/" target="_blank">↗ DeepLearning.AI short courses</a>
+    <a class="deep-link" href="https://karpathy.ai/zero-to-hero.html" target="_blank">↗ Neural Networks Zero to Hero (Karpathy)</a>
+    <a class="deep-link" href="https://course.fast.ai/" target="_blank">↗ Fast.ai Practical Deep Learning</a>
+  </div>
+
+  <div class="nav-row" style="justify-content:center;">
+    <button class="nav-btn primary" onclick="goTo(0)">↩ Start over from Step 1</button>
+  </div>
+</div>
+
+<!-- ── NAV BUTTONS (shown at bottom of each panel) ── -->
+<div id="navRow" class="nav-row">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">← Previous</button>
+  <span id="stepCounter" style="color:var(--text3);font-size:0.78rem;align-self:center;flex:1;text-align:center;"></span>
+  <button class="nav-btn primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+</div>
+
+</main>
+</div>
+
+<script>
+  const TOTAL = 18;
+  let current = 0;
+
+  function goTo(n) {
+    document.getElementById('step-'+current).classList.remove('active');
+    document.getElementById('btn-'+current).classList.remove('active');
+    document.getElementById('btn-'+current).classList.add('completed');
+
+    current = n;
+
+    document.getElementById('step-'+current).classList.add('active');
+    document.getElementById('btn-'+current).classList.add('active');
+    document.getElementById('btn-'+current).classList.remove('completed');
+
+    // Scroll to top of main
+    document.querySelector('.main').scrollTop = 0;
+    window.scrollTo(0, 0);
+
+    // Update progress
+    document.getElementById('progressFill').style.width = ((current+1)/TOTAL*100)+'%';
+    document.getElementById('stepCounter').textContent = 'Step '+(current+1)+' of '+TOTAL;
+
+    // Update nav buttons
+    document.getElementById('prevBtn').disabled = current === 0;
+    document.getElementById('nextBtn').textContent = current === TOTAL-1 ? '↩ Restart' : 'Next →';
+
+    // Make sure nav row appears in the active panel
+    const panel = document.getElementById('step-'+current);
+    panel.appendChild(document.getElementById('navRow'));
+
+    // Draw attention grid if on that step
+    if (current === 5) drawAttnGrid();
+  }
+
+  function navigate(dir) {
+    const next = current + dir;
+    if (next < 0) return;
+    if (next >= TOTAL) { goTo(0); return; }
+    goTo(next);
+  }
+
+  function drawAttnGrid() {
+    const tokens = ['What','▁is','▁ag','ent','ic','▁AI','?'];
+    const n = tokens.length;
+    // Simulated attention weights (higher = more attention between related tokens)
+    const weights = [
+      [0.85,0.15,0.10,0.08,0.08,0.12,0.20],
+      [0.12,0.80,0.14,0.11,0.09,0.16,0.10],
+      [0.08,0.10,0.82,0.75,0.70,0.30,0.08],
+      [0.06,0.09,0.71,0.88,0.82,0.28,0.07],
+      [0.06,0.08,0.68,0.79,0.90,0.32,0.07],
+      [0.10,0.12,0.35,0.30,0.28,0.92,0.15],
+      [0.18,0.12,0.10,0.09,0.08,0.16,0.70],
+    ];
+    const grid = document.getElementById('attnGrid');
+    if (!grid) return;
+    grid.style.gridTemplateColumns = '60px ' + 'repeat('+n+',1fr)';
+    let html = '<div></div>';
+    tokens.forEach(t => { html += `<div style="text-align:center;font-size:0.65rem;color:var(--text3);padding:2px;">${t}</div>`; });
+    tokens.forEach((rowT,i) => {
+      html += `<div style="font-size:0.65rem;color:var(--text3);padding:2px;display:flex;align-items:center;">${rowT}</div>`;
+      weights[i].forEach((w,j) => {
+        const alpha = Math.round(w * 255).toString(16).padStart(2,'0');
+        const col = w > 0.7 ? '#00d4ff' : w > 0.4 ? '#7c3aed' : '#64748b';
+        html += `<div class="attn-cell" style="background:${col}${alpha};">${(w).toFixed(2)}</div>`;
+      });
+    });
+    grid.innerHTML = html;
+  }
+
+  // Init
+  goTo(0);
+  document.getElementById('progressFill').style.width = (1/TOTAL*100)+'%';
+  document.getElementById('stepCounter').textContent = 'Step 1 of '+TOTAL;
+  document.getElementById('prevBtn').disabled = true;
+</script>
+
+</body>
+</html>
