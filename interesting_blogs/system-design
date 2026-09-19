@@ -1052,6 +1052,8 @@ There is also a communication benefit. In a real engineering team, a class diagr
 
 #### The Building Blocks of a Class Diagram
 
+![UML Class Diagram](./assets/uml_class_diagram.jpg)
+
 A class diagram represents each class as a rectangle, split into three sections stacked on top of each other.
 
 - The top section contains the class name.
@@ -1070,6 +1072,8 @@ Once you get comfortable reading these symbols, you can look at any class diagra
 #### The Relationships Between Classes
 
 The real value of a class diagram comes from showing how classes relate to each other, not just what each class contains individually. There are several distinct types of relationships, and beginners often blur them together, so it is worth understanding each one clearly.
+
+![UML Class Relationships](./assets/class-relationship.png)
 
 **Association**
 
