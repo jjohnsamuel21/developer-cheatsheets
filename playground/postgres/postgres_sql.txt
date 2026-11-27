@@ -1,0 +1,126 @@
+USE MyDatabase;
+
+SELECT * FROM customers
+
+SELECT * FROM orders
+
+SELECT name, country, score FROM customers
+
+SELECT * FROM customers WHERE score != 0
+
+SELECT * FROM customers WHERE country = 'Germany'
+
+SELECT name, country FROM customers WHERE country = 'Germany'
+
+SELECT * FROM customers ORDER BY score DESC
+
+SELECT * FROM customers ORDER BY score ASC
+
+SELECT * FROM customers ORDER BY country ASC
+
+SELECT * FROM customers ORDER BY country ASC, score DESC
+
+SELECT name, country, score FROM customers WHERE score != 0 ORDER BY score DESC
+
+SELECT country, SUM(score) AS total_score FROM customers GROUP BY country
+
+SELECT country, SUM(score) AS total_score, count(id) AS count FROM customers GROUP BY country
+
+SELECT country, AVG(score) AS avg_score FROM customers GROUP BY customers HAVING AVG(score) > 430
+
+SELECT country, AVG(score) AS avg_score FROM customers WHERE score != 0 GROUP BY customers HAVING AVG(score) > 430
+
+SELECT DISTINCT country FROM customers
+
+SELECT * FROM customers LIMIT 3
+
+SELECT country, AVG(score) AS avg_score FROM customers WHERE score != 0 GROUP BY country HAVING AVG(score) > 430 ORDER BY AVG(score) DESC
+
+-------------------------------------------------------------------------
+
+/* Create a new table called persons
+   with columns: id, person_name, birth_date, and phone */
+
+CREATE TABLE persons (
+id INT PRIMARY KEY,
+person_name VARCHAR(25) NOT NULL,
+birth_date DATE,
+phone VARCHAR(15) NOT NULL
+CONSTRAINT pk_persons PRIMARY KEY(id)
+)
+
+
+-- Add a new column called email to the persons table
+ALTER TABLE persons
+ADD email VARCHAR(20) NOT NULL
+
+
+- Remove the column phone from the persons table
+ALTER TABLE persons
+DROP COLUMN phone
+
+
+DROP TABLE persons
+
+--------------------------------------------------------------------------
+
+INSERT INTO customers (id, first_name, country, score)
+VALUES (6, 'John', 'Germany', 400), (7, 'Arun', 'India', 500)
+
+
+DELETE FROM customers WHERE id = 6
+
+INSERT INTO customers
+SELECT (id, first_name, country, score) FROM persons
+
+
+UPDATE CUSTOMERS SET score = 0 WHERE id = 6
+
+UPDATE customers SET score = 0, country = 'UK' WHERE id = 10
+
+UPDATE customers SET score = 0 WHERE score IS NULL
+
+
+DELETE FROM customers WHERE ID > 5
+
+DELETE FROM persons
+
+or
+
+TRUNCATE TABLE persons
+
+---------------------------------------------------------------------
+
+
+SELECT * FROM customers WHERE country = 'Germany'
+
+SELECT * FROM customers WHERE country <> 'Germany'
+
+SELECT * FROM customers WHERE score > 500
+
+SELECT * FROM customers WHERE score >= 500
+
+SELECT * FROM customers WHERE score < 500
+
+SELECT * FROM customers WHERE SCORE <= 500
+
+SELECT * FROM customers WHERE country = 'USA' AND SCORE > 500
+
+SELECT * FROM customers WHERE country = 'USA' OR score > 500
+
+SELECT * FROM customers WHERE NOT score < 500
+
+SELECT * FROM customers WHERE score BETWEEN 100 AND 500
+
+SELECT * FROM customers WHERE country IN ('Germany', 'USA')
+
+SELECT * FROM customers WHERE first_name LIKE 'M%'
+
+
+-------------------------------------------------------------------------
+
+
+SELECT c.id, c.first_name,  FROM customers as c INNER JOIN orders as o ON c.id = o.customer_id
+
+
+SELECT c.id, c.first_name, o.order_id, o.sales FROM customers AS c LEFT JOIN orders AS o ON C.id = o.customer_id
