@@ -937,3 +937,46 @@ await bulkOp.execute();
 
 **Q: Explain write concern and read concern.**
 > **Write concern**: How many replicas must acknowledge a write before returning success. `w:1` (default) = primary only, `w:"majority"` = majority must write (durable even if primary fails). **Read concern**: Which version of data reads return. `"local"` = latest on this node (may roll back), `"majority"` = only committed data, `"snapshot"` = point-in-time view (used in transactions).
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## Geospatial Queries
+
+```javascript
+// Store location
+db.places.insertOne({
+    name: "Coffee Shop",
+    location: { type: "Point", coordinates: [-73.9857, 40.7484] }  // [lng, lat]
+})
+
+// Create 2dsphere index
+db.places.createIndex({ location: "2dsphere" })
+
+// Find near a point
+db.places.find({
+    location: {
+        $near: {
+            $geometry: { type: "Point", coordinates: [-73.98, 40.74] },
+            $maxDistance: 1000,   // meters
+            $minDistance: 0
+        }
+    }
+})
+
+// Find within polygon
+db.places.find({
+    location: {
+        $geoWithin: {
+            $geometry: {
+                type: "Polygon",
+                coordinates: [[[-74, 40], [-73, 40], [-73, 41], [-74, 41], [-74, 40]]]
+            }
+        }
+    }
+})
+```
+
+---

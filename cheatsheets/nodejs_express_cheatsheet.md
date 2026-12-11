@@ -1248,3 +1248,58 @@ module.exports = config;
 
 **Q: How to prevent memory leaks in Node.js?**
 > Use `--max-old-space-size` flag, monitor with `process.memoryUsage()`, use WeakMap/WeakRef for caches, clean up event listeners (`emitter.removeListener`), close DB connections and streams properly, use `clinic.js` or `0x` to profile.
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## Performance & Clustering
+
+```javascript
+const cluster = require('cluster');
+const os = require('os');
+
+if (cluster.isMaster) {
+    const numCPUs = os.cpus().length;
+    for (let i = 0; i < numCPUs; i++) {
+        cluster.fork();
+    }
+    cluster.on('exit', (worker) => {
+        console.log(`Worker ${worker.process.pid} died, restarting...`);
+        cluster.fork();
+    });
+} else {
+    // Each worker runs express
+    app.listen(3000);
+}
+
+// PM2 (preferred over manual clustering)
+// pm2 start app.js -i max   (auto cluster)
+// pm2 start app.js --watch
+// pm2 logs, pm2 status, pm2 restart all
+```
+
+---
+
+## Project Structure (Best Practice)
+
+```
+project/
+├── src/
+│   ├── config/         ← DB, env config
+│   ├── controllers/    ← Route handlers (thin)
+│   ├── services/       ← Business logic
+│   ├── models/         ← Database models
+│   ├── routes/         ← Express routers
+│   ├── middleware/     ← Auth, error handlers
+│   ├── utils/          ← Helper functions
+│   └── app.js          ← Express app setup
+├── tests/
+├── .env
+├── .env.example
+├── package.json
+└── server.js           ← HTTP server entry point
+```
+
+---

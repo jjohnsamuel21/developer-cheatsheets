@@ -986,3 +986,38 @@ print(results)
 
 **Q: Embedding model vs completion model?**
 > **Embedding model**: converts text to a dense vector (single pass, bidirectional attention). Used for semantic search, RAG retrieval, similarity comparison, clustering. Never generates text. **Completion model**: generates text token by token (autoregressive). Used for chatbots, summarization, code generation. Can't directly produce fixed-size embeddings. Some models (like Claude) can do both via different API calls.
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## GenAI Production Concerns
+
+### Hallucination Mitigation
+1. RAG — ground in retrieved facts
+2. Lower temperature
+3. Explicit uncertainty instructions ("say I don't know if unsure")
+4. Fact-checking tool integration
+5. Fine-tuning on domain-specific data
+
+### Prompt Injection Defense
+- Separate system instructions from user input with clear delimiters
+- Input validation and sanitization
+- Principle of least privilege for tools
+- Output filtering
+
+### Cost Optimization
+- Cache common queries (semantic caching with vector DB)
+- Use smaller models for classification/routing, bigger for generation
+- Batch inference
+- Prompt compression (remove redundant tokens)
+- Model distillation (train smaller model on larger model's outputs)
+
+### Latency Optimization
+- Streaming responses (token-by-token)
+- Parallel tool calls
+- Retrieval caching
+- Edge deployment
+
+---

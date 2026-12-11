@@ -913,3 +913,91 @@ Distributed considerations:
 
 **Q: How do microservices communicate, and what are the trade-offs?**
 > **Synchronous** (REST/gRPC): simple, immediate response, but tight coupling — if B is down, A fails. Cascading failures. Need circuit breakers. **Asynchronous** (Kafka/RabbitMQ): loose coupling, resilient, B can be down, but harder to debug, eventual consistency, no immediate result. Rule: prefer async for cross-service communication, sync only when caller needs immediate response (user-facing requests).
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## Capacity Estimation (Back-of-Envelope)
+
+```
+Numbers to memorize:
+- 1 million requests/day = ~12 requests/second
+- 1 billion requests/day = ~12,000 requests/second
+- 1 byte = 1 byte
+- 1 KB = 10³ bytes
+- 1 MB = 10⁶ bytes
+- 1 GB = 10⁹ bytes
+- 1 TB = 10¹² bytes
+
+Twitter example:
+- 300M daily users, 100M tweets/day
+- Tweet = 280 chars = ~500 bytes
+- Storage/day = 100M × 500B = 50 GB/day
+- 5-year storage = 50GB × 365 × 5 = ~91 TB
+- Reads: 10:1 read/write = 1B reads/day = ~11,600 reads/sec
+- Writes: 100M/day = ~1,157 writes/sec
+
+Latency numbers (approximate):
+- L1 cache: 1 ns
+- RAM: 100 ns
+- SSD: 100 μs
+- Network (same DC): 500 μs
+- Network (cross-region): 50-100 ms
+- HDD seek: 10 ms
+```
+
+---
+
+## Content Delivery Networks (CDN)
+
+CDNs serve content from geographically distributed servers closer to users.
+
+```
+Without CDN: User (India) → Origin Server (US) → 200ms latency
+With CDN:    User (India) → CDN PoP (India) → 5ms latency
+
+CDN Edge Cache → Cache HIT: return from edge
+                → Cache MISS: fetch from origin, cache at edge, return
+
+Cache-Control: max-age=86400  ← Browser caches 1 day
+CDN-Cache-Control: max-age=604800  ← CDN caches 1 week
+```
+
+**CDN Use Cases:**
+- Static assets (JS, CSS, images, fonts)
+- Video streaming (HLS segments)
+- API responses (GET requests)
+- DDoS protection (absorb attack at edge)
+- SSL termination at edge
+
+**CDN Providers:** Cloudflare, AWS CloudFront, Fastly, Akamai
+
+---
+
+## Data Centers & High Availability
+
+### Replication Across Data Centers
+```
+Active-Passive: One DC active, one standby (failover: RTO minutes-hours)
+Active-Active:  Both DCs serving traffic simultaneously (failover: seconds)
+
+Replication strategies:
+- Synchronous: Write acknowledged only after both DCs confirm → no data loss, slower
+- Asynchronous: Acknowledge after primary, replicate async → faster, potential data loss
+```
+
+### Availability Numbers
+```
+99%     → 87.6 hours downtime/year
+99.9%   → 8.7 hours downtime/year
+99.99%  → 52.6 minutes downtime/year
+99.999% → 5.26 minutes downtime/year (five nines)
+
+Total availability = product of component availabilities
+  If web server = 99.9% AND DB = 99.9%, total = 99.9% × 99.9% = 99.8%
+  Add redundancy to improve: parallel components use 1 - (1-x)^n formula
+```
+
+---

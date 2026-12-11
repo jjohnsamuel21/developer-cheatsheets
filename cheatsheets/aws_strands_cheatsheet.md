@@ -972,3 +972,129 @@ review = code_reviewer(f"Review this Python code:\n```python\n{code}\n```")
 
 **Q: Sync vs async in Strands?**
 > Strands supports both. Use `agent("message")` for sync. Use `await agent.invoke_async("message")` or `async for event in agent.stream_async()` for async. Async tools (`async def`) are natively supported.
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## The Agent Loop
+
+The Strands agent loop:
+1. **Send messages + tools to LLM** (via model provider API)
+2. **LLM responds** — either with text (final answer) or a tool call request
+3. **Execute tool** (if tool_use block in response)
+4. **Append tool result** to conversation
+5. **Repeat** until LLM returns text-only response (no tool calls)
+
+```
+User Input
+    ↓
+Agent sends [system_prompt + conversation history + available tools] to LLM
+    ↓
+LLM returns: text | tool_use (name + input)
+    ↓ (if tool_use)
+Execute tool → get tool_result
+    ↓
+Append tool_result to conversation
+    ↓
+Back to LLM (loop continues)
+    ↓ (when LLM returns text only)
+Final Response to User
+```
+
+---
+
+## Session Management
+
+```python
+from strands import Agent
+from strands.session import FileSessionManager
+
+# File-based persistence
+session_manager = FileSessionManager(storage_dir="./sessions")
+
+agent = Agent(
+    tools=[...],
+    session_manager=session_manager,
+    session_id="user-123-session"
+)
+
+# Save and restore session
+agent("Hello, I'm building a FastAPI app")
+# ...later, new process...
+agent2 = Agent(
+    tools=[...],
+    session_manager=session_manager,
+    session_id="user-123-session"  # Same ID = same history
+)
+agent2("Where were we?")  # Remembers FastAPI context
+```
+
+---
+
+## Observability (OpenTelemetry)
+
+```python
+# Set environment variables for tracing
+import os
+os.environ["STRANDS_OTEL_ENABLE_CONSOLE_EXPORT"] = "true"
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://localhost:4317"
+os.environ["OTEL_SERVICE_NAME"] = "my-agent-service"
+
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+# Auto-instrumentation — Strands automatically creates spans for:
+# - Agent invocations
+# - Tool calls
+# - Model API calls
+# - Token usage metrics
+```
+
+---
+
+## Deployment Patterns
+
+### AWS Lambda
+```python
+import json
+from strands import Agent
+from strands_tools import http_request
+
+agent = Agent(tools=[http_request])
+
+def lambda_handler(event, context):
+    user_input = event.get("body", "")
+    if isinstance(user_input, str):
+        try:
+            user_input = json.loads(user_input).get("message", user_input)
+        except json.JSONDecodeError:
+            pass
+    
+    response = agent(user_input)
+    return {
+        "statusCode": 200,
+        "body": json.dumps({"response": str(response)})
+    }
+```
+
+### FastAPI + Strands
+```python
+from fastapi import FastAPI
+from strands import Agent
+from strands_tools import web_search
+import asyncio
+
+app = FastAPI()
+agent = Agent(tools=[web_search])
+
+@app.post("/chat")
+async def chat(message: str):
+    loop = asyncio.get_event_loop()
+    response = await loop.run_in_executor(None, agent, message)
+    return {"response": str(response)}
+```
+
+---

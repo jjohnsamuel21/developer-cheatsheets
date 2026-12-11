@@ -837,3 +837,58 @@ with mlflow.start_run():
 
 **Q: Precision vs Recall — when to optimize each?**
 > **Precision** (of predicted positives, how many are actually positive): optimize when FP is costly. Example: spam detection — you don't want to block real emails. **Recall** (of actual positives, how many did we find): optimize when FN is costly. Example: cancer detection — missing a cancer case is worse than a false alarm.
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## Neural Networks & Deep Learning
+
+### Perceptron → MLP
+```
+Input → [Weights + Bias] → Activation → Output
+
+Activation functions:
+- Sigmoid: σ(z) = 1/(1+e^-z)  → [0,1], vanishing gradient problem
+- Tanh: (e^z - e^-z)/(e^z + e^-z) → [-1,1], also vanishing gradient
+- ReLU: max(0, z) → most common for hidden layers, dying ReLU issue
+- Leaky ReLU: max(0.01z, z) → fixes dying ReLU
+- Softmax: e^zᵢ / Σe^zⱼ → multi-class output probabilities
+```
+
+### Backpropagation
+1. Forward pass: compute predictions
+2. Calculate loss (cross-entropy, MSE)
+3. Backward pass: compute gradients via chain rule
+4. Update weights: `w = w - η·∇L`
+
+### Optimizers
+```
+SGD:     w = w - η·∇L
+Momentum: v = γv + η·∇L; w = w - v
+Adam:    adaptive learning rate per parameter (most popular)
+         m = β₁m + (1-β₁)∇L    ← first moment (mean)
+         v = β₂v + (1-β₂)(∇L)² ← second moment (variance)
+         w = w - η·m̂/√v̂        ← bias-corrected update
+```
+
+### CNN (Convolutional Neural Networks)
+- **Convolution layer**: Learns spatial features via filters/kernels
+- **Pooling**: Reduces spatial dimensions (MaxPool, AvgPool)
+- **Receptive field**: region of input a neuron is connected to
+- **Use cases:** Image classification, object detection, face recognition
+
+### RNN / LSTM / GRU
+- **RNN**: Processes sequences; suffers from vanishing gradient over long sequences
+- **LSTM**: Gates (input, forget, output) control what to remember/forget
+- **GRU**: Simplified LSTM with fewer parameters; faster
+- **Use cases:** NLP, time series, speech recognition
+
+### Regularization Techniques
+- **Dropout**: Randomly zero out neurons during training (default p=0.5 for hidden, 0.2 for input)
+- **Batch Normalization**: Normalize layer inputs → faster training, acts as regularizer
+- **Weight Decay (L2)**: Add λΣw² to loss
+- **Early Stopping**: Stop when validation loss stops improving
+
+---

@@ -1073,3 +1073,75 @@ export const metadata = {
 
 **Q: How does React avoid prop drilling?**
 > (1) **Context API** — share values without passing through intermediate components. (2) **State management** (Redux, Zustand) — global state accessible anywhere. (3) **Component composition** — pass components as `children` or render props instead of data. (4) **Component co-location** — move state closer to where it's used.
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## JSX Rules
+
+```jsx
+// Must have ONE root element (or Fragment)
+return (
+    <>   {/* Fragment: <React.Fragment> or shorthand <> */}
+        <h1>Title</h1>
+        <p>Content</p>
+    </>
+);
+
+// className (not class), htmlFor (not for)
+<div className="container"><label htmlFor="name">Name</label></div>
+
+// Self-closing tags must close
+<img src="..." alt="..." />
+<input type="text" />
+<MyComponent />
+
+// JavaScript expressions in {}
+<p>{isLoggedIn ? "Hello!" : "Please log in"}</p>
+<p>{count > 0 && <span>{count} items</span>}</p>
+
+// Lists: always need key prop
+items.map(item => <li key={item.id}>{item.name}</li>)
+
+// Spread props
+const props = { className: "foo", id: "bar" };
+<div {...props} />
+
+// Event handlers (camelCase)
+<button onClick={handleClick} onChange={handleChange} onSubmit={handleSubmit} />
+```
+
+---
+
+## Data Fetching Patterns
+
+### React Query (TanStack Query)
+```jsx
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+// Fetch
+const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['users', userId],
+    queryFn: () => fetch(`/api/users/${userId}`).then(r => r.json()),
+    staleTime: 5 * 60 * 1000,   // 5 minutes
+    gcTime: 10 * 60 * 1000,     // 10 minutes garbage collection
+    retry: 3,
+    enabled: !!userId,           // Only run when userId exists
+});
+
+// Mutate
+const queryClient = useQueryClient();
+const { mutate, isPending } = useMutation({
+    mutationFn: (newUser) => fetch('/api/users', {
+        method: 'POST',
+        body: JSON.stringify(newUser)
+    }).then(r => r.json()),
+    onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['users'] });  // Refetch list
+    }
+});
+```
+
+---

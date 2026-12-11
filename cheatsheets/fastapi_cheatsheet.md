@@ -1081,3 +1081,61 @@ settings = Settings()
 
 **Q: What is the `response_model` parameter for?**
 > It does three things: (1) filters output to only include response model fields (removes sensitive data), (2) validates the output (raises error if response doesn't match), (3) generates the OpenAPI schema for the response.
+
+
+---
+
+<!-- Merged unique sections from v2 -->
+
+## Lifespan Events (Startup / Shutdown)
+
+```python
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    print("Starting up...")
+    await db.connect()
+    yield
+    # Shutdown
+    print("Shutting down...")
+    await db.disconnect()
+
+app = FastAPI(lifespan=lifespan)
+```
+
+---
+
+## Pydantic V2 Key Features
+
+```python
+from pydantic import BaseModel, model_validator, field_validator, ConfigDict
+
+class User(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, frozen=True)
+
+    name: str
+    age: int
+
+    @field_validator('age')
+    @classmethod
+    def age_must_be_positive(cls, v):
+        if v < 0:
+            raise ValueError('Age must be positive')
+        return v
+
+    @model_validator(mode='after')
+    def check_name_length(self):
+        if len(self.name) < 2:
+            raise ValueError('Name too short')
+        return self
+
+# Serialization
+user = User(name="Alice", age=30)
+user.model_dump()           # dict
+user.model_dump_json()      # JSON string
+User.model_validate({"name": "Bob", "age": 25})  # from dict
+```
+
+---
